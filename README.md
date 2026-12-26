@@ -24,22 +24,26 @@ OPENAI_API_KEY=... uv run guided-conv-eval review --file results/custom.jsonl --
 
 ## Results
 
-Diagnostic ablation across **4 live models** (`gpt-4.1`, `gpt-4.1-mini`, `claude-sonnet-5-6`, `gemini-3.5-flash` — exact provider `/v1/models` IDs observed 2026-12-26) × **3 live arms** (`baseline`, `schema_retry`, `schema_agenda`) on **48 balanced scenarios** (4 domains × 6 archetypes × 2 = **576 conversations**), paired with a **2×2 offline post-dialogue review factorial** (`placebo` vs. `claim8` × `gpt-4.1-mini` vs. `gpt-4.1`, **2,304 offline reviews** on identical frozen terminal transcripts), plus **200** retry-cap and cross-family simulator ablation conversations committed in [`results/`](./results/):
+Diagnostic ablation across **4 live models** (`gpt-4.1`, `gpt-4.1-mini`, `claude-sonnet-5-6`, `gemini-3.5-flash` — exact provider `/v1/models` IDs observed 2026-12-26) × **3 live arms** × **48 balanced scenarios** (**576 conversations**), paired with a **2×2 offline post-dialogue review factorial** (**2,304 offline reviews** on identical frozen transcripts), plus **200** retry-cap and cross-family simulator ablation conversations committed in [`results/`](./results/). Both the figure and compact summary below are auto-generated from `results/*_48.jsonl` (`uv run python scripts/render_results.py`) and checked in CI:
 
-| Model | Arm | None (95% Wilson CI) | Placebo (mini) | Placebo (gpt-4.1) | Claim 8 (mini) | Claim 8 (gpt-4.1) | Halluc. (None→C8) | Turns | $/Ep |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `claude-sonnet-5-6` | `baseline` | **97.9%** (89–100%) | 91.7% | 95.8% | 91.7% | 95.8% | 0→0/17 | 3.52 | $0.0282 |
-| `claude-sonnet-5-6` | `schema_retry` | **97.9%** (89–100%) | 91.7% | 95.8% | 93.8% | 95.8% | 0→0/17 | 3.50 | $0.0593 |
-| `claude-sonnet-5-6` | `schema_agenda` | **100.0%** (93–100%) | 85.4% | 97.9% | 93.8% | **100.0%** | 0→0/17 | 3.88 | $0.0768 |
-| `gemini-3.5-flash` | `baseline` | **95.8%** (86–99%) | 87.5% | 89.6% | 95.8% | 95.8% | 0→0/17 | 3.46 | $0.0008 |
-| `gemini-3.5-flash` | `schema_retry` | **97.9%** (89–100%) | 85.4% | 95.8% | 87.5% | **97.9%** | 0→0/17 | 3.48 | $0.0018 |
-| `gemini-3.5-flash` | `schema_agenda` | **97.9%** (89–100%) | 87.5% | 93.8% | 91.7% | 93.8% | 0→0/17 | 3.56 | $0.0038 |
-| `gpt-4.1` | `baseline` | **93.8%** (83–98%) | 89.6% | 91.7% | 81.2% | 91.7% | 0→0/17 | 4.73 | $0.0109 |
-| `gpt-4.1` | `schema_retry` | **91.7%** (80–97%) | 85.4% | 93.8% | 87.5% | 91.7% | 0→0/17 | 4.73 | $0.0229 |
-| `gpt-4.1` | `schema_agenda` | **93.8%** (83–98%) | 89.6% | 93.8% | 93.8% | 91.7% | 0→0/17 | 3.79 | $0.0274 |
-| `gpt-4.1-mini` | `baseline` | **75.0%** (61–85%) | 66.7% | 70.8% | 64.6% | 72.9% | 0→0/17 | 6.06 | $0.0028 |
-| `gpt-4.1-mini` | `schema_retry` | **66.7%** (53–78%) | 64.6% | 66.7% | 66.7% | 66.7% | 0→0/17 | 6.23 | $0.0059 |
-| `gpt-4.1-mini` | `schema_agenda` | **89.6%** (78–95%) | 85.4% | **91.7%** | **91.7%** | 89.6% | **1→0/17** | 4.90 | $0.0070 |
+<!-- RESULTS:START -->
+![Guided Conversations evaluation chart](./assets/results.svg)
+
+| Model | Arm | Exact Pass (95% CI) | Claim 8 (mini) | Claim 8 (gpt-4.1) | Turns |
+|---|---|---:|---:|---:|---:|
+| Claude Sonnet 5.6 | `baseline` | **97.9%** (89–100%) | 91.7% | 95.8% | 3.52 |
+| Claude Sonnet 5.6 | `schema_retry` | **97.9%** (89–100%) | 93.8% | 95.8% | 3.50 |
+| Claude Sonnet 5.6 | `schema_agenda` | **100.0%** (93–100%) | 93.8% | 100.0% | 3.88 |
+| Gemini 3.5 Flash | `baseline` | **95.8%** (86–99%) | 95.8% | 95.8% | 3.46 |
+| Gemini 3.5 Flash | `schema_retry` | **97.9%** (89–100%) | 87.5% | 97.9% | 3.48 |
+| Gemini 3.5 Flash | `schema_agenda` | **97.9%** (89–100%) | 91.7% | 93.8% | 3.56 |
+| GPT-4.1 | `baseline` | **93.8%** (83–98%) | 81.2% | 91.7% | 4.73 |
+| GPT-4.1 | `schema_retry` | **91.7%** (80–97%) | 87.5% | 91.7% | 4.73 |
+| GPT-4.1 | `schema_agenda` | **93.8%** (83–98%) | 93.8% | 91.7% | 3.79 |
+| GPT-4.1 mini | `baseline` | **75.0%** (61–85%) | 64.6% | 72.9% | 6.06 |
+| GPT-4.1 mini | `schema_retry` | **66.7%** (53–78%) | 66.7% | 66.7% | 6.23 |
+| GPT-4.1 mini | `schema_agenda` | **89.6%** (78–95%) | 91.7% | 89.6% | 4.90 |
+<!-- RESULTS:END -->
 
 Key findings (all pooled review contrasts use scenario-clustered sign-flip permutation over the 48 scenario clusters):
 - **Weak reviewers degrade strong agents; reviewer capability drives more variance than review protocol:** Across all 576 frozen traces (`3,456` fields), `gpt-4.1-mini` `placebo` dropped accuracy by **-7.3 pp** (`cluster_p = 0.0010`, `60` pure over-deletions) and `gpt-4.1-mini` `claim8` dropped accuracy by **-4.9 pp** (`cluster_p = 0.0010`, `45` false nulls). Upgrading the reviewer to `gpt-4.1` beat `gpt-4.1-mini` under both protocols (`+5.6 pp` on placebo, `cluster_p = 0.0015`; `+3.7 pp` on Claim 8, `cluster_p = 0.0075`). Re-adjudicating all `correct→null` deletions showed `frontier_claim8` had only **`2/3,456` (`0.06%`) pure reviewer over-deletions** vs. `15` for `frontier_placebo` — the other `15/17` `frontier_claim8` nulls came from our user paraphraser inserting conversational hedges (`"about three days ago"`) on exact small integers, colliding with Claim 8's anti-approximation rule.

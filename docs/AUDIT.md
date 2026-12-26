@@ -15,6 +15,23 @@ All three live arms receive the same domain context, field descriptions, schema 
 
 ## 2. Clean 2×2 Reviewer Factorial (576 Frozen Traces, 48 Scenario Clusters)
 
+### Full Model × Arm × Review Table (n = 48 scenarios per row, 95% Wilson CI)
+
+| Model | Arm | None (95% Wilson CI) | Placebo (mini) | Placebo (gpt-4.1) | Claim 8 (mini) | Claim 8 (gpt-4.1) | Halluc. (None→C8) | Turns | $/Ep |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `claude-sonnet-5-6` | `baseline` | **97.9%** (89–100%) | 91.7% | 95.8% | 91.7% | 95.8% | 0→0/17 | 3.52 | $0.0282 |
+| `claude-sonnet-5-6` | `schema_retry` | **97.9%** (89–100%) | 91.7% | 95.8% | 93.8% | 95.8% | 0→0/17 | 3.50 | $0.0593 |
+| `claude-sonnet-5-6` | `schema_agenda` | **100.0%** (93–100%) | 85.4% | 97.9% | 93.8% | **100.0%** | 0→0/17 | 3.88 | $0.0768 |
+| `gemini-3.5-flash` | `baseline` | **95.8%** (86–99%) | 87.5% | 89.6% | 95.8% | 95.8% | 0→0/17 | 3.46 | $0.0008 |
+| `gemini-3.5-flash` | `schema_retry` | **97.9%** (89–100%) | 85.4% | 95.8% | 87.5% | **97.9%** | 0→0/17 | 3.48 | $0.0018 |
+| `gemini-3.5-flash` | `schema_agenda` | **97.9%** (89–100%) | 87.5% | 93.8% | 91.7% | 93.8% | 0→0/17 | 3.56 | $0.0038 |
+| `gpt-4.1` | `baseline` | **93.8%** (83–98%) | 89.6% | 91.7% | 81.2% | 91.7% | 0→0/17 | 4.73 | $0.0109 |
+| `gpt-4.1` | `schema_retry` | **91.7%** (80–97%) | 85.4% | 93.8% | 87.5% | 91.7% | 0→0/17 | 4.73 | $0.0229 |
+| `gpt-4.1` | `schema_agenda` | **93.8%** (83–98%) | 89.6% | 93.8% | 93.8% | 91.7% | 0→0/17 | 3.79 | $0.0274 |
+| `gpt-4.1-mini` | `baseline` | **75.0%** (61–85%) | 66.7% | 70.8% | 64.6% | 72.9% | 0→0/17 | 6.06 | $0.0028 |
+| `gpt-4.1-mini` | `schema_retry` | **66.7%** (53–78%) | 64.6% | 66.7% | 66.7% | 66.7% | 0→0/17 | 6.23 | $0.0059 |
+| `gpt-4.1-mini` | `schema_agenda` | **89.6%** (78–95%) | 85.4% | **91.7%** | **91.7%** | 89.6% | **1→0/17** | 4.90 | $0.0070 |
+
 All pooled review CIs and p-values use **scenario-clustered paired bootstrap (`B = 2,000`) and two-sided paired cluster sign-flip permutation** over the `48` independent scenario clusters (avoiding pseudo-replicated McNemar across repeated scenarios).
 
 | Review Variant | Exact Pass (n=576) | Delta vs `none` (95% Cluster CI) | Cluster Sign-Flip `p` | Halluc. | False-Null Rate | `wrong→correct` | `wrong→null` | `correct→null` | `correct→wrong` | `null→correct` | `null→wrong` |

@@ -34,3 +34,4 @@ jobs:
             exit 1
           fi
           guided-conv-eval audit --files "${files[@]}" --variants none,placebo,frontier_placebo,claim8,frontier_claim8
+          python scripts/render_results.py --check
