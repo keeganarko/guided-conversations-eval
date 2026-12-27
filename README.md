@@ -18,7 +18,7 @@ Multi-turn adversarial diagnostic eval harness and independent Python runtime fo
 ```bash
 uv sync --extra dev
 uv run ruff check src tests && uv run mypy src
-uv run pytest -v                              # 18 unit, simulator-gate, and statistical tests
+uv run pytest -v                              # includes the pooled replay and field-level checks
 uv run guided-conv-eval validate-scenarios    # verifies N=48 balanced suite (sha256: 7ff8726ec4f7)
 
 # Deterministic offline replay across all 576 committed conversations (2,880 scored artifacts)
