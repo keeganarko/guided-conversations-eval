@@ -22,6 +22,7 @@ uv run pytest -v                              # 18 unit, simulator-gate, and sta
 uv run guided-conv-eval validate-scenarios    # verifies N=48 balanced suite (sha256: 7ff8726ec4f7)
 
 # Deterministic offline replay across all 576 committed conversations (2,880 scored artifacts)
+uv run python scripts/replay.py --check
 uv run guided-conv-eval audit --files results/*_48.jsonl --variants none,placebo,frontier_placebo,claim8,frontier_claim8
 uv run guided-conv-eval compare --a results/gpt-4.1-mini_schema_agenda_48.jsonl --b results/gpt-4.1-mini_schema_retry_48.jsonl
 ```
@@ -56,12 +57,14 @@ Diagnostic ablation across **4 live models** (`gpt-4.1`, `gpt-4.1-mini`, `claude
 | GPT-4.1 mini | `schema_agenda` | **89.6%** (78–95%) | 91.7% | 89.6% | 4.90 |
 <!-- RESULTS:END -->
 
-Key findings (all pooled review contrasts use scenario-clustered sign-flip permutation over the 48 scenario clusters):
-- **Weak reviewers degrade strong agents; reviewer capability drives more variance than review protocol:** Across all 576 frozen traces (`3,456` fields), `gpt-4.1-mini` `placebo` dropped accuracy by **-7.3 pp** (`cluster_p = 0.0010`, `60` pure over-deletions) and `gpt-4.1-mini` `claim8` dropped accuracy by **-4.9 pp** (`cluster_p = 0.0010`, `45` false nulls). Upgrading the reviewer to `gpt-4.1` beat `gpt-4.1-mini` under both protocols (`+5.6 pp` on placebo, `cluster_p = 0.0015`; `+3.7 pp` on Claim 8, `cluster_p = 0.0075`). Re-adjudicating all `correct→null` deletions showed `frontier_claim8` had only **`2/3,456` (`0.06%`) pure reviewer over-deletions** vs. `15` for `frontier_placebo` — the other `15/17` `frontier_claim8` nulls came from our user paraphraser inserting conversational hedges (`"about three days ago"`) on exact small integers, colliding with Claim 8's anti-approximation rule.
-- **Agenda intervention bundle mainly helps smaller models (`gpt-4.1-mini`), while frontier models saturate:** Frontier baselines already hit `93.8%–97.9%` with `[Turn k/N]` clocks (`1/204` total hallucinations). On `gpt-4.1-mini`, the `schema_agenda` bundle (advisory `update_agenda` tool + explicit tangent-redirection guidance) lifted exact pass from `66.7%` (`schema_retry`) and `75.0%` (`baseline`) to **`89.6%`** (`+22.9 pp`, raw McNemar `p = 0.0074`, 4-model Holm `0.0295`, full 12-contrast Holm `0.0886`), driven largely by `tight_budget_derailment` (`0/8 → 6/8`) while cutting turns 19% (`6.06 → 4.90`). On a smaller `incident_triage` (`n=12`) Gemini-simulator sensitivity slice, `gpt-4.1-mini` tied (`11/12` both) and `gpt-4.1` was `12/12` (`baseline`) vs. `10/12` (`schema_agenda`).
-- **Zero Claim 7 retry lockouts (`0/480` finite-cap runs) and audited simulator drift:** Counting persistent `lock_turns` across all `384` main guarded runs + `96` finite-cap sweep runs (`cap ∈ {1, 2}`), modern tool-calling models never tripped field inhibition. Our deterministic `FidelityGate` avoided silent corruption on high-signal tokens (`0/404` disclosed boolean mismatches), while flagging `26.3%` (`69/262`) conversational hedging on integers `< 10` and `77%–83%` fallback-avoidance rate on the `gpt-4.1-mini` paraphraser (`100%` on `gemini-3.5-flash`).
+### What changed during review
 
-Full statistical tables, 2×2 reviewer re-adjudication, parity caveats, retry-cap & cross-family simulator ablations, and failure traces: [docs/AUDIT.md](./docs/AUDIT.md).
+- With the GPT-4.1 mini Claim 8 review, 30 passing forms failed and two failing forms passed. The reviewer cleared 45 fields that had matched the expected values. A blank can be appropriate if the transcript is ambiguous.
+- GPT-4.1’s Claim 8 review cleared 17 previously matching fields. Seven were single-digit numbers, six were larger numbers and four were text. The [replay and case links](./docs/AUDIT.md#pooled-replay-and-cleared-fields) correct the earlier explanation for those deletions.
+- Adding agenda tracking and redirection together raised GPT-4.1 mini’s complete forms from 32 to 43 out of 48. Scored against the simulator’s record of what it disclosed, both configurations matched 44 forms. This suggests a difference in information collection. It does not isolate the effect of either change.
+- No field reached the retry limit in 480 finite-cap runs. Those runs provide little evidence about the effect of enforcing the limit.
+
+[Full comparisons, controls and limitations](./docs/AUDIT.md)
 
 ## Layout
 
