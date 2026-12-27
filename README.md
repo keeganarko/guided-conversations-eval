@@ -1,5 +1,16 @@
 # guided-conversations-eval
 
+**Can a review step erase correct answers?** I built a Python agent runtime and replayed 576 conversations under four review configurations. The conversations span four models, three agent configurations and 48 scenarios.
+
+| Experiment | What changed | Result |
+| --- | --- | --- |
+| Review the same transcripts | Add a GPT-4.1 mini reviewer using the `claim8` protocol | Exact pass rate fell **4.9 percentage points** versus no review. |
+| Help GPT-4.1 mini stay on task | Add both an agenda tool and instructions for redirecting tangents | **66.7% → 89.6%** exact pass versus the retry-only configuration. The baseline was 75.0%. |
+
+The second comparison tests both changes together. It cannot isolate the effect of the agenda tool alone. [See the results and uncertainty estimates](#results) · [Replay the saved conversations](#quickstart)
+
+## Implementation
+
 Multi-turn adversarial diagnostic eval harness and independent Python runtime for **Guided Conversations**, modeled on published USPTO specifications [US20250378320A1](https://patents.google.com/patent/US20250378320A1/en) (artifact schema validation & agenda tracking) and [US20260187355A1](https://patents.google.com/patent/US20260187355A1/en) (stage turn budgets, per-field retry caps, and Claim 8 post-conversation template review). Contains no proprietary Microsoft code.
 
 ## Quickstart
