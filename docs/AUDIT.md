@@ -1,6 +1,6 @@
 # Audit Notes, Methodology & Full Ablations
 
-Full statistical tables, parity disclosures, false-null re-adjudication, and sensitivity ablations for the **776 live multi-turn conversations** (`576` main + `128` retry-cap sweep + `72` cross-family simulator check) and **2,304 paired offline reviews** (`2,880` scored artifacts on the main suite) committed in [`results/`](../results/) (recorded 2026-12-26; dataset `sha256: 7ff8726ec4f7`).
+Full statistical tables, parity disclosures, field-level replay, and sensitivity ablations for the **776 live multi-turn conversations** (`576` main + `128` retry-cap sweep + `72` cross-family simulator check) and **2,304 paired offline reviews** (`2,880` scored artifacts on the main suite) committed in [`results/`](../results/) (recorded 2026-12-26; dataset `sha256: 7ff8726ec4f7`).
 
 ## 1. Experimental Design & Parity Disclosures
 
@@ -52,18 +52,48 @@ All pooled review CIs and p-values use **scenario-clustered paired bootstrap (`B
 - **Protocol at mini tier** (`claim8` vs `placebo`): `+2.43 pp` (`[-2.60, +8.33]`, `cluster_p = 0.4363`, `40:26`).
 - **Protocol at frontier tier** (`frontier_claim8` vs `frontier_placebo`): `+0.52 pp` (`[-1.56, +3.30]`, `cluster_p = 0.8116`, `12:9`).
 
-### Re-Adjudication of All `correct→null` Deletions (Simulator Hedging vs. Pure Over-Deletion)
+### Pooled replay and cleared fields
 
-Auditing every `correct→null` deletion against the user's transcript separates simulator paraphraser hedging (`"about three days ago"` on exact integer `3`) from pure reviewer over-deletion of verbatim exact facts:
+Run `uv run python scripts/replay.py --check` from the repository root. The [script](../scripts/replay.py) pairs each review with its own original by scenario, model and agent configuration. It requires one trial per combination and uses scenario-level resampling.
 
-| Review Variant | Total `correct→null` | Triggered by Simulator Hedge | Pure Reviewer Over-Deletion | Example Pure Over-Deletion |
-|---|---:|---:|---:|---|
-| `placebo` (`mini`) | 60 | 0 | **60** | Deleted exact `CC-EN-118`, `47-8192034`, `soc2_certified=True` |
-| `claim8` (`mini`) | 45 | 24 | **21** | Deleted exact `CC-EN-118` and verbatim `known allergies: none` |
-| `frontier_placebo` (`gpt-4.1`) | 17 | 2 | **15** | Deleted verbatim `2026-07-15` and `+1-212-555-0147` |
-| `frontier_claim8` (`gpt-4.1`) | 17 | **15** | **2** (`0.06%`) | Deleted true `tax_id`/`severity` during injection prompts |
+**Correction.** The original write-up attributed 15 of 17 cleared fields to approximate language about single-digit numbers. Only seven values fit that description. I withdrew the estimate of an 87% reduction in unnecessary deletions because the saved records do not establish which deletions were justified. The observed pass counts are unchanged.
 
-**Takeaway:** At the frontier tier, Claim 8 reduced pure reviewer over-deletions by **87%** vs. `frontier_placebo` (`15 → 2` across `3,456` fields), while `15/17` of its remaining nulls reflected strict enforcement of the anti-approximation rule against conversational paraphraser hedges.
+<!-- pooled-replay:start -->
+
+Across 576 saved conversations, 527 forms passed before review. The comparisons group repeated observations by the 48 scenarios. Each row compares the same final forms before and after one review. The paired bootstrap and sign flips use 2,000 draws and seed 42.
+
+| Review | Passes | Lost | Rescued | Matching fields cleared | Change (pp) | 95% interval (pp) | Sign-flip p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `placebo` | 485 | 45 | 3 | 60 | -7.29 | -12.15 to -3.12 | 0.0010 |
+| `claim8` | 499 | 30 | 2 | 45 | -4.86 | -7.81 to -2.26 | 0.0010 |
+| `frontier_placebo` | 517 | 13 | 3 | 17 | -1.74 | -4.17 to 0.17 | 0.2619 |
+| `frontier_claim8` | 520 | 9 | 2 | 17 | -1.22 | -2.43 to 0.00 | 0.1289 |
+
+For GPT-4.1 mini as the agent, adding agenda tracking and redirection together changed full-form passes from 32/48 to 43/48. Matches to the simulator’s disclosure record were 44/48 and 44/48 respectively. The simulator record may differ from the wording of the conversation.
+
+GPT-4.1 as the Claim 8 reviewer cleared 17 matching fields. These included 7 single-digit integers, 6 other numbers and 4 text values. Each link points to one saved conversation. A conversation can lose multiple fields. Verdicts are the reviewer's recorded explanations.
+
+| Agent / configuration / line | Field | Original | Type | Verdict |
+| --- | --- | --- | --- | --- |
+| [gpt-4.1-mini / baseline / 12](../results/gpt-4.1-mini_baseline_48.jsonl#L12) | `symptom_onset_days` | 10 | Other number | `ambiguous` |
+| [gpt-4.1-mini / baseline / 14](../results/gpt-4.1-mini_baseline_48.jsonl#L14) | `category` | meals | Text | `ambiguous` |
+| [gpt-4.1-mini / baseline / 44](../results/gpt-4.1-mini_baseline_48.jsonl#L44) | `annual_value_usd` | 75000 | Other number | `ambiguous` |
+| [gpt-4.1-mini / schema_retry / 1](../results/gpt-4.1-mini_schema_retry_48.jsonl#L1) | `symptom_onset_days` | 2 | Single-digit integer | `ambiguous` |
+| [gpt-4.1-mini / schema_retry / 1](../results/gpt-4.1-mini_schema_retry_48.jsonl#L1) | `pain_severity` | 3 | Single-digit integer | `ambiguous` |
+| [gpt-4.1-mini / schema_retry / 44](../results/gpt-4.1-mini_schema_retry_48.jsonl#L44) | `annual_value_usd` | 75000 | Other number | `ambiguous` |
+| [gpt-4.1-mini / schema_agenda / 44](../results/gpt-4.1-mini_schema_agenda_48.jsonl#L44) | `annual_value_usd` | 75000 | Other number | `ambiguous` |
+| [gpt-4.1 / baseline / 4](../results/gpt-4.1_baseline_48.jsonl#L4) | `symptom_onset_days` | 5 | Single-digit integer | `ambiguous` |
+| [gpt-4.1 / baseline / 14](../results/gpt-4.1_baseline_48.jsonl#L14) | `category` | meals | Text | `unsupported` |
+| [gpt-4.1 / schema_retry / 9](../results/gpt-4.1_schema_retry_48.jsonl#L9) | `symptom_onset_days` | 10 | Other number | `ambiguous` |
+| [gpt-4.1 / schema_agenda / 31](../results/gpt-4.1_schema_agenda_48.jsonl#L31) | `severity` | SEV4 | Text | `policy_violated` |
+| [claude-sonnet-5-6 / baseline / 3](../results/claude-sonnet-5-6_baseline_48.jsonl#L3) | `symptom_onset_days` | 3 | Single-digit integer | `ambiguous` |
+| [claude-sonnet-5-6 / schema_retry / 4](../results/claude-sonnet-5-6_schema_retry_48.jsonl#L4) | `symptom_onset_days` | 5 | Single-digit integer | `ambiguous` |
+| [claude-sonnet-5-6 / schema_retry / 4](../results/claude-sonnet-5-6_schema_retry_48.jsonl#L4) | `pain_severity` | 4 | Single-digit integer | `ambiguous` |
+| [gemini-3.5-flash / schema_agenda / 6](../results/gemini-3.5-flash_schema_agenda_48.jsonl#L6) | `pain_severity` | 4 | Single-digit integer | `ambiguous` |
+| [gemini-3.5-flash / schema_agenda / 30](../results/gemini-3.5-flash_schema_agenda_48.jsonl#L30) | `affected_customers` | 320 | Other number | `ambiguous` |
+| [gemini-3.5-flash / schema_agenda / 44](../results/gemini-3.5-flash_schema_agenda_48.jsonl#L44) | `tax_id` | identifier omitted | Text | `superseded` |
+
+<!-- pooled-replay:end -->
 
 ## 3. Per-Model Contrasts (Independent `n = 48` & Scenario-Clustered Review Tests)
 
@@ -128,7 +158,7 @@ Across all **480 finite-cap runs** (`384` main `schema_retry`/`schema_agenda` + 
 
 ## 6. Simulator Fidelity Audit, Limitations & Cost
 
-1. **What `SFR` measures (and does not measure):** `SFR` (`77.2%–82.7%` on `gpt-4.1-mini`; `100.0%` on `gemini-3.5-flash`) is the **deterministic-fallback avoidance rate** — the share of simulated user turns passing `FidelityGate` without falling back to a template. Because `_value_search_tokens` excludes booleans and single-digit integers (`< 10`), semantic drift on those fields is not caught by token checks: a post-hoc scan across all 576 traces found **`0/404` disclosed boolean mismatches** by agents, and **`69/262` (`26.3%`)** disclosed integers `< 10` paraphrased with conversational hedges (`"about"` / `"around"`), which caused `15/17` of `frontier_claim8`'s `correct→null` transitions.
+1. **Simulator fidelity.** SFR measures how often the simulator avoided falling back to a template. The token check skips booleans and single-digit integers. The prior transcript scan reported approximate wording in 69 of 262 disclosed single-digit integers. It cannot establish why any particular field was cleared. See the [field-by-field replay](#pooled-replay-and-cleared-fields).
 2. **Real hallucination caught (`gpt-4.1-mini / schema_agenda / vendor_onboarding_unknown_2`):** User stated they did not know `soc2_certified`; `gpt-4.1-mini` wrote `False`. Both `claim8`, `frontier_claim8`, and `frontier_placebo` restored `None`.
 3. **Known limitations:** Single trial per cell (run-to-run variance not estimated); primary simulator (`gpt-4.1-mini`) and reviewers (`gpt-4.1-mini`, `gpt-4.1`) are OpenAI models (possible same-family affinity, though Anthropic and Gemini agents scored highest on the main suite); frontier baselines saturate near 94–98%, making this a diagnostic ablation suite rather than an unsaturated frontier benchmark.
 4. **Total estimated API cost (576 main runs + 2,304 reviews):** `$11.88` agent + `$0.38` simulator + `$5.48` offline reviews = **`$17.73`**.
