@@ -32,6 +32,10 @@ All three live arms receive the same domain context, field descriptions, schema 
 | `gpt-4.1-mini` | `schema_retry` | **66.7%** (53–78%) | 64.6% | 66.7% | 66.7% | 66.7% | 0→0/17 | 6.23 | $0.0059 |
 | `gpt-4.1-mini` | `schema_agenda` | **89.6%** (78–95%) | 85.4% | **91.7%** | **91.7%** | 89.6% | **1→0/17** | 4.90 | $0.0070 |
 
+### Exact matches before and after review
+
+A form passes when every field matches the [expected values for that scenario](../src/guided_conv_eval/metrics.py#L28-L57). The same 576 conversations produced 527 passing forms without review and 499 with the GPT-4.1 mini `claim8` review. This comparison covers 48 distinct scenarios.
+
 All pooled review CIs and p-values use **scenario-clustered paired bootstrap (`B = 2,000`) and two-sided paired cluster sign-flip permutation** over the `48` independent scenario clusters (avoiding pseudo-replicated McNemar across repeated scenarios).
 
 | Review Variant | Exact Pass (n=576) | Delta vs `none` (95% Cluster CI) | Cluster Sign-Flip `p` | Halluc. | False-Null Rate | `wrong→correct` | `wrong→null` | `correct→null` | `correct→wrong` | `null→correct` | `null→wrong` |
